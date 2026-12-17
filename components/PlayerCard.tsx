@@ -24,6 +24,7 @@ export function PlayerCard({
   clubName,
   clubLogo,
   price,
+  age,
   className,
 }: PlayerCardProps) {
   return (
