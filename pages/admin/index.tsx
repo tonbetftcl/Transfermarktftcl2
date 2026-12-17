@@ -1,16 +1,57 @@
-import { getSql } from '@/lib/db'
-import { getToken, isAuthenticated, requireAuth } from '@/lib/auth'
+'use client'
+
+import { useEffect, useState } from 'react'
+import { useRouter } from 'next/router'
 import Link from 'next/link'
 import { IconUsers, IconUser, IconEuroCircle, IconShieldAlert, IconClock, IconBot, IconArrowRight } from '@/components/Icons'
+import { checkSession, removeToken } from '@/lib/auth'
 import { motion } from 'framer-motion'
 
 export default function AdminDashboard() {
-  const token = getToken()
-  if (!requireAuth(token)) {
-    // Simple redirect via script
+  const router = useRouter()
+  const [ready, setReady] = useState(false)
+  const [stats, setStats] = useState({ clubs: 0, players: 0, transfers: 0, topPrice: 0 })
+
+  useEffect(() => {
+    let cancelled = false
+    checkSession().then((ok) => {
+      if (cancelled) return
+      if (!ok) {
+        router.replace('/admin/login')
+        return
+      }
+      setReady(true)
+      Promise.all([
+        fetch('/api/clubs').then((r) => (r.ok ? r.json() : [])),
+        fetch('/api/players').then((r) => (r.ok ? r.json() : [])),
+        fetch('/api/transfers').then((r) => (r.ok ? r.json() : [])),
+      ])
+        .then(([clubs, players, transfers]) => {
+          if (cancelled) return
+          const list = Array.isArray(players) ? players : []
+          setStats({
+            clubs: Array.isArray(clubs) ? clubs.length : 0,
+            players: list.length,
+            transfers: Array.isArray(transfers) ? transfers.length : 0,
+            topPrice: list.reduce((max: number, p: any) => Math.max(max, Number(p.price) || 0), 0),
+          })
+        })
+        .catch(() => {})
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [router])
+
+  function handleLogout() {
+    removeToken()
+    router.push('/admin/login')
+  }
+
+  if (!ready) {
     return (
       <div className="min-h-screen bg-dark-900 flex items-center justify-center">
-        <p className="text-white">Вы не авторизованы. <a href="/admin/login" className="text-purple-400">Войти</a></p>
+        <p className="text-gray-500">Проверка доступа...</p>
       </div>
     )
   }
@@ -28,9 +69,9 @@ export default function AdminDashboard() {
               <span className="text-xs font-medium text-purple-400 bg-purple-900/20 px-3 py-1 rounded-full border border-purple-600/30">
                 Админ ТМ
               </span>
-              <Link href="/admin/login" className="text-sm text-gray-400 hover:text-white transition-colors">
+              <button onClick={handleLogout} className="text-sm text-gray-400 hover:text-white transition-colors">
                 Выйти
-              </Link>
+              </button>
             </div>
           </div>
 
@@ -40,7 +81,7 @@ export default function AdminDashboard() {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-xs text-gray-500 uppercase tracking-wider">Клубы</p>
-                  <p className="text-2xl font-bold text-white" id="stat-clubs">—</p>
+                  <p className="text-2xl font-bold text-white" id="stat-clubs">{stats.clubs}</p>
                 </div>
                 <div className="w-10 h-10 bg-purple-600/20 rounded-lg flex items-center justify-center text-purple-400">
                   <IconUsers size={20} />
@@ -51,7 +92,7 @@ export default function AdminDashboard() {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-xs text-gray-500 uppercase tracking-wider">Игроки</p>
-                  <p className="text-2xl font-bold text-white" id="stat-players">—</p>
+                  <p className="text-2xl font-bold text-white" id="stat-players">{stats.players}</p>
                 </div>
                 <div className="w-10 h-10 bg-purple-600/20 rounded-lg flex items-center justify-center text-purple-400">
                   <IconUser size={20} />
@@ -62,7 +103,7 @@ export default function AdminDashboard() {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-xs text-gray-500 uppercase tracking-wider">Трансферы</p>
-                  <p className="text-2xl font-bold text-white" id="stat-transfers">—</p>
+                  <p className="text-2xl font-bold text-white" id="stat-transfers">{stats.transfers}</p>
                 </div>
                 <div className="w-10 h-10 bg-purple-600/20 rounded-lg flex items-center justify-center text-purple-400">
                   <IconArrowRight size={20} />
@@ -72,11 +113,11 @@ export default function AdminDashboard() {
             <div className="bg-dark-800/50 border border-purple-900/30 rounded-xl p-6">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-xs text-gray-500 uppercase tracking-wider">ИИ-помощник</p>
-                  <p className="text-2xl font-bold text-white">On</p>
+                  <p className="text-xs text-gray-500 uppercase tracking-wider">Топ цена</p>
+                  <p className="text-2xl font-bold text-white">{stats.topPrice.toLocaleString('ru-RU')}€</p>
                 </div>
-                <div className="w-10 h-10 bg-green-500/20 rounded-lg flex items-center justify-center text-green-400">
-                  <IconBot size={20} />
+                <div className="w-10 h-10 bg-purple-600/20 rounded-lg flex items-center justify-center text-purple-400">
+                  <IconEuroCircle size={20} />
                 </div>
               </div>
             </div>
@@ -84,7 +125,7 @@ export default function AdminDashboard() {
 
           {/* Quick Actions */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
-            <a
+            <Link
               href="/admin/clubs"
               className="group flex items-center gap-4 px-6 py-5 rounded-2xl border border-purple-900/40 bg-dark-800/50 hover:border-purple-500/60 hover:bg-purple-900/10 transition-all duration-300"
             >
@@ -95,10 +136,10 @@ export default function AdminDashboard() {
                 <h3 className="font-bold text-white mb-1">Клубы</h3>
                 <p className="text-xs text-gray-500">Добавлять и редактировать клубы, бюджеты, логотипы</p>
               </div>
-              <IconArrowRight size={16} className="text-purple-500 group-hover:translate-x-1 transition-transform" />
-            </a>
+              <IconArrowRight size={16} className="text-purple-500 group-hover:translate-x-1 transition-transform ml-auto" />
+            </Link>
 
-            <a
+            <Link
               href="/admin/players"
               className="group flex items-center gap-4 px-6 py-5 rounded-2xl border border-purple-900/40 bg-dark-800/50 hover:border-purple-500/60 hover:bg-purple-900/10 transition-all duration-300"
             >
@@ -109,10 +150,10 @@ export default function AdminDashboard() {
                 <h3 className="font-bold text-white mb-1">Игроки</h3>
                 <p className="text-xs text-gray-500">Добавлять игроков, позиции, цены, историю стоимости</p>
               </div>
-              <IconArrowRight size={16} className="text-purple-500 group-hover:translate-x-1 transition-transform" />
-            </a>
+              <IconArrowRight size={16} className="text-purple-500 group-hover:translate-x-1 transition-transform ml-auto" />
+            </Link>
 
-            <a
+            <Link
               href="/admin/transfers"
               className="group flex items-center gap-4 px-6 py-5 rounded-2xl border border-purple-900/40 bg-dark-800/50 hover:border-purple-500/60 hover:bg-purple-900/10 transition-all duration-300"
             >
@@ -123,10 +164,10 @@ export default function AdminDashboard() {
                 <h3 className="font-bold text-white mb-1">Трансферы и аренда</h3>
                 <p className="text-xs text-gray-500">Оформлять переходы, аренды, свободных агентов</p>
               </div>
-              <IconArrowRight size={16} className="text-purple-500 group-hover:translate-x-1 transition-transform" />
-            </a>
+              <IconArrowRight size={16} className="text-purple-500 group-hover:translate-x-1 transition-transform ml-auto" />
+            </Link>
 
-            <a
+            <Link
               href="/admin/ai"
               className="group flex items-center gap-4 px-6 py-5 rounded-2xl border border-purple-900/40 bg-dark-800/50 hover:border-purple-500/60 hover:bg-purple-900/10 transition-all duration-300"
             >
@@ -137,8 +178,8 @@ export default function AdminDashboard() {
                 <h3 className="font-bold text-white mb-1">ИИ-помощник</h3>
                 <p className="text-xs text-gray-500">Автоматизация трансферов, проверка логотипов, правки по сайту</p>
               </div>
-              <IconArrowRight size={16} className="text-purple-500 group-hover:translate-x-1 transition-transform" />
-            </a>
+              <IconArrowRight size={16} className="text-purple-500 group-hover:translate-x-1 transition-transform ml-auto" />
+            </Link>
           </div>
 
           {/* AI Info */}

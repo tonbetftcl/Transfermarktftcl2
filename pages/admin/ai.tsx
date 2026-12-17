@@ -1,21 +1,34 @@
 'use client'
 
 import { useState, useEffect, useRef } from 'react'
-import { getToken, isAuthenticated } from '@/lib/auth'
+import { useRouter } from 'next/router'
+import { authHeaders, checkSession } from '@/lib/auth'
 import { IconBot, IconSend, IconCopy, IconX, IconShieldAlert } from '@/components/Icons'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/Button'
 
 export default function AdminAI() {
-  const token = getToken()
-  if (!isAuthenticated(token)) {
-    return <div className="min-h-screen bg-dark-900 flex items-center justify-center p-4"><p className="text-white">Доступ запрещён. <a href="/admin/login" className="text-purple-400">Войти</a></p></div>
-  }
-
+  const router = useRouter()
+  const [ready, setReady] = useState(false)
   const [messages, setMessages] = useState<{ role: 'user' | 'ai'; text: string }[]>([])
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
   const scrollRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    let cancelled = false
+    checkSession().then((ok) => {
+      if (cancelled) return
+      if (!ok) {
+        router.replace('/admin/login')
+        return
+      }
+      setReady(true)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [router])
 
   useEffect(() => {
     scrollRef.current?.scrollIntoView({ behavior: 'smooth' })
@@ -31,20 +44,24 @@ export default function AdminAI() {
     try {
       const res = await fetch('/api/ai', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: authHeaders(),
         body: JSON.stringify({ message: userMsg }),
       })
       const data = await res.json()
       if (res.ok && data.response) {
         setMessages((prev) => [...prev, { role: 'ai', text: data.response }])
       } else {
-        setMessages((prev) => [...prev, { role: 'ai', text: '[by @fanziks]\n\nОшибка: не удалось получить ответ от ИИ.' }])
+        setMessages((prev) => [...prev, { role: 'ai', text: `[by @fanziks]\n\nОшибка: ${data.error || 'не удалось получить ответ от ИИ.'}` }])
       }
     } catch {
       setMessages((prev) => [...prev, { role: 'ai', text: '[by @fanziks]\n\nОшибка подключения к серверу.' }])
     } finally {
       setLoading(false)
     }
+  }
+
+  if (!ready) {
+    return <div className="min-h-screen bg-dark-900 flex items-center justify-center p-4"><p className="text-gray-500">Проверка доступа...</p></div>
   }
 
   return (
@@ -75,7 +92,7 @@ export default function AdminAI() {
                   <p className="text-gray-500 max-w-sm">
                     Напишите запрос ИИ-помощнику. Например:<br />
                     «Сделай трансфер игрока Иван Иванов из Свободный агент в Фаворит FC, сумма 5000000€»<br />
-                    «Удали клуб Динамо-М, вместо него поставь 클럽 Зенит-2»<br />
+                    «Удали клуб Динамо-М, вместо него поставь клуб Зенит-2»<br />
                     «Поменяй бюджет клуба Спартак-2 на 35000000€»
                   </p>
                 </div>

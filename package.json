@@ -7,13 +7,16 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "postbuild": "next-on-pages"
+    "postbuild": "next-on-pages",
+    "lint": "next lint",
+    "typecheck": "tsc --noEmit",
+    "test": "echo \"No tests configured\" && exit 0"
   },
   "dependencies": {
     "next": "14.2.15",
     "react": "18.3.1",
     "react-dom": "18.3.1",
-    "@cloudflare/next-on-pages": "^1.13.0",
+    "@cloudflare/next-on-pages": "1.13.15",
     "@neondatabase/serverless": "^0.9.5",
     "@google/generative-ai": "^0.21.0",
     "framer-motion": "^11.11.0",

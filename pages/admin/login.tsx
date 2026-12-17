@@ -1,11 +1,11 @@
 'use client'
 
-import { useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { useEffect, useState } from 'react'
+import { useRouter } from 'next/router'
 import Link from 'next/link'
 import { IconShieldAlert, IconArrowRight, IconMail, IconLock } from '@/components/Icons'
 import { Button } from '@/components/ui/Button'
-import { cn } from '@/lib/utils'
+import { checkSession, setToken } from '@/lib/auth'
 
 export default function AdminLogin() {
   const [login, setLogin] = useState('')
@@ -13,6 +13,16 @@ export default function AdminLogin() {
   const [error, setError] = useState('')
   const [isLoading, setIsLoading] = useState(false)
   const router = useRouter()
+
+  useEffect(() => {
+    let cancelled = false
+    checkSession().then((ok) => {
+      if (!cancelled && ok) router.replace('/admin')
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [router])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -28,10 +38,8 @@ export default function AdminLogin() {
       const data = await res.json()
 
       if (res.ok && data.token) {
-        // Store token
-        document.cookie = `ftcl2_admin_token=${data.token}; path=/; max-age=604800; ${process.env.NODE_ENV === 'production' ? 'Secure;' : ''} SameSite=Lax`
+        setToken(data.token)
         router.push('/admin')
-        router.refresh()
       } else {
         setError(data.error || 'Неверный логин или пароль')
       }

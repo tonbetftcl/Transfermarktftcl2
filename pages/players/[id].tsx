@@ -1,8 +1,7 @@
 import { getSql } from '@/lib/db'
-import { notFound } from 'next/navigation'
 import Image from 'next/image'
 import Link from 'next/link'
-import { IconUser, IconEuroCircle, IconClock, IconRotateCcw, IconArrowRight, IconShieldAlert } from '@/components/Icons'
+import { IconEuroCircle, IconRotateCcw, IconArrowRight, IconShieldAlert } from '@/components/Icons'
 import { motion } from 'framer-motion'
 import PositionBadge from '@/components/PositionBadge'
 import Navbar from '@/components/Navbar'
@@ -25,31 +24,53 @@ interface Club {
   logo?: string
 }
 
-export default async function PlayerPage({ params }: { params: { id: string } }) {
-  let player: Player | null = null
-  let club: Club | null = null
+function parseArray(value: any): any[] {
+  if (Array.isArray(value)) return value
+  if (typeof value === 'string') {
+    try {
+      const parsed = JSON.parse(value)
+      return Array.isArray(parsed) ? parsed : []
+    } catch {
+      return []
+    }
+  }
+  return []
+}
 
+export async function getServerSideProps({ params }: { params: { id: string } }) {
   try {
     const sql = getSql()
-    const [playerRes, clubRes] = await Promise.all([
-      sql`SELECT * FROM players WHERE id = ${params.id}`,
-      sql`SELECT id, name, logo FROM clubs`,
-    ])
-    player = playerRes[0] || null
+    const playerRes = await sql`
+      SELECT
+        id, full_name, position,
+        price::double precision AS price,
+        peak_price::double precision AS peak_price,
+        club_id, age, price_history, club_history
+      FROM players WHERE id = ${params.id}
+    `
+    const player = playerRes[0] || null
+    if (!player) return { notFound: true }
 
-    // Find current club
-    if (player) {
-      const currentClub = (clubRes || []).find((c: Club) => c.id === player.club_id) || null
-      club = currentClub
+    let club: Club | null = null
+    if (player.club_id) {
+      const clubRes = await sql`SELECT id, name, logo FROM clubs WHERE id = ${player.club_id} LIMIT 1`
+      club = clubRes[0] || null
+    }
+
+    return {
+      props: {
+        player: { ...player, price_history: parseArray(player.price_history), club_history: parseArray(player.club_history) },
+        club,
+      },
     }
   } catch {
-    // fallback
+    return { notFound: true }
   }
+}
 
-  if (!player) notFound()
-
-  const priceHistory = player.price_history ? (Array.isArray(player.price_history) ? player.price_history : JSON.parse(player.price_history)) : []
-  const clubHistory = player.club_history ? (Array.isArray(player.club_history) ? player.club_history : JSON.parse(player.club_history)) : []
+export default function PlayerPage({ player, club }: { player: Player; club: Club | null }) {
+  const priceHistory = parseArray(player.price_history)
+  const clubHistory = parseArray(player.club_history)
 
   return (
     <div className="min-h-screen bg-dark-900">
@@ -91,11 +112,11 @@ export default async function PlayerPage({ params }: { params: { id: string } })
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
                 <div className="p-4 rounded-xl bg-dark-800/50 border border-purple-900/30">
                   <div className="text-xs text-gray-500 uppercase tracking-wider mb-1">Текущая цена</div>
-                  <div className="text-3xl font-bold text-purple-400">{player.price.toLocaleString()}€</div>
+                  <div className="text-3xl font-bold text-purple-400">{Number(player.price || 0).toLocaleString('ru-RU')}€</div>
                 </div>
                 <div className="p-4 rounded-xl bg-dark-800/50 border border-purple-900/30">
                   <div className="text-xs text-gray-500 uppercase tracking-wider mb-1">Пиковая стоимость</div>
-                  <div className="text-2xl font-bold text-white">{player.peak_price ? player.peak_price.toLocaleString() : player.price.toLocaleString()}€</div>
+                  <div className="text-2xl font-bold text-white">{Number(player.peak_price || player.price || 0).toLocaleString('ru-RU')}€</div>
                 </div>
                 <div className="p-4 rounded-xl bg-dark-800/50 border border-purple-900/30">
                   <div className="text-xs text-gray-500 uppercase tracking-wider mb-1">Текущий клуб</div>
@@ -109,12 +130,18 @@ export default async function PlayerPage({ params }: { params: { id: string } })
 
               {club && (
                 <div className="flex items-center gap-3 px-4 py-3 rounded-xl bg-purple-900/20 border border-purple-700/30">
-                  <Image src={club.logo || ''} alt={club.name} width={32} height={32} className="rounded-full object-cover" />
+                  {club.logo ? (
+                    <Image src={club.logo} alt={club.name} width={32} height={32} className="rounded-full object-cover" />
+                  ) : (
+                    <div className="w-8 h-8 rounded-full bg-purple-800 flex items-center justify-center text-purple-300 text-xs font-bold">
+                      {club.name.charAt(0)}
+                    </div>
+                  )}
                   <div>
                     <div className="text-xs text-gray-400 uppercase tracking-wider">Клуб</div>
                     <div className="font-medium text-white">{club.name}</div>
                   </div>
-                  <Link href={`/clubs/${club.id}`} className="ml-auto text-xs text-purple-400 hover:text-purple-300 underline underline-offset-2">
+                  <Link href={`/clubs/${club.id}`} className="ml-auto text-xs text-purple-400 hover:text-purple-300 underline underline-offset-2 flex items-center gap-1">
                     Открыть клуб <IconArrowRight size={14} />
                   </Link>
                 </div>
@@ -145,7 +172,7 @@ export default async function PlayerPage({ params }: { params: { id: string } })
                         <span className="text-[10px] text-gray-500 uppercase tracking-wider">{h.club || '—'}</span>
                       </div>
                       <div className="text-right">
-                        <span className="font-bold text-purple-400">{h.price ? h.price.toLocaleString() : '—'}€</span>
+                        <span className="font-bold text-purple-400">{Number(h.price || 0).toLocaleString('ru-RU')}€</span>
                       </div>
                     </div>
                   ))
@@ -157,7 +184,7 @@ export default async function PlayerPage({ params }: { params: { id: string } })
                 )}
               </div>
             </div>
-          }
+          </div>
 
           {/* Club History */}
           <div className="lg:col-span-1">
@@ -187,7 +214,7 @@ export default async function PlayerPage({ params }: { params: { id: string } })
                 )}
               </div>
             </div>
-          }
+          </div>
         </div>
       </section>
     </div>

@@ -1,10 +1,10 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { useRouter } from 'next/navigation'
+import { useRouter } from 'next/router'
 import { IconPlus, IconTrash2, IconEdit3, IconSave, IconArrowRight, IconRotateCcw, IconX } from '@/components/Icons'
 import { Button } from '@/components/ui/Button'
-import { getToken, isAuthenticated } from '@/lib/auth'
+import { authHeaders, checkSession } from '@/lib/auth'
 
 interface Player {
   id: string
@@ -12,8 +12,9 @@ interface Player {
   position: string
   price: number
   peak_price?: number
-  club_id: string
+  club_id: string | null
   club_name?: string
+  age?: number | null
 }
 
 interface Club {
@@ -21,30 +22,40 @@ interface Club {
   name: string
 }
 
-export default function AdminPlayers() {
-  const token = getToken()
-  if (!isAuthenticated(token)) {
-    return <div className="min-h-screen bg-dark-900 flex items-center justify-center p-4"><p className="text-white">Доступ запрещён. <a href="/admin/login" className="text-purple-400">Войти</a></p></div>
-  }
+const EMPTY_FORM = {
+  full_name: '',
+  position: '',
+  price: '0',
+  peak_price: '0',
+  club_id: '',
+  age: '',
+}
 
+export default function AdminPlayers() {
+  const router = useRouter()
+  const [ready, setReady] = useState(false)
   const [players, setPlayers] = useState<Player[]>([])
   const [clubs, setClubs] = useState<Club[]>([])
   const [loading, setLoading] = useState(true)
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState<Player | null>(null)
-  const [formData, setFormData] = useState({
-    full_name: '',
-    position: '',
-    price: '0',
-    peak_price: '0',
-    club_id: '',
-  })
-
-  const router = useRouter()
+  const [formData, setFormData] = useState(EMPTY_FORM)
 
   useEffect(() => {
-    loadData()
-  }, [])
+    let cancelled = false
+    checkSession().then((ok) => {
+      if (cancelled) return
+      if (!ok) {
+        router.replace('/admin/login')
+        return
+      }
+      setReady(true)
+      loadData()
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [router])
 
   async function loadData() {
     try {
@@ -70,26 +81,29 @@ export default function AdminPlayers() {
       price: parseInt(formData.price) || 0,
       peak_price: parseInt(formData.peak_price) || 0,
       club_id: formData.club_id || null,
+      age: formData.age ? parseInt(formData.age) : null,
     }
     const res = await fetch('/api/players', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: authHeaders(),
       body: JSON.stringify(body),
     })
     if (res.ok) {
       setOpen(false)
       setEditing(null)
-      setFormData({ full_name: '', position: '', price: '0', peak_price: '0', club_id: '' })
+      setFormData(EMPTY_FORM)
       loadData()
-      router.refresh()
+    } else {
+      const data = await res.json().catch(() => ({}))
+      alert(data.error || 'Не удалось сохранить игрока')
     }
   }
 
   async function deletePlayer(id: string) {
     if (!confirm('Удалить игрока?')) return
-    await fetch(`/api/players?id=${id}`, { method: 'DELETE' })
+    const res = await fetch(`/api/players?id=${id}`, { method: 'DELETE', headers: authHeaders() })
+    if (!res.ok) alert('Не удалось удалить игрока')
     loadData()
-    router.refresh()
   }
 
   function selectPlayer(p: Player) {
@@ -97,11 +111,16 @@ export default function AdminPlayers() {
     setFormData({
       full_name: p.full_name,
       position: p.position,
-      price: p.price.toString(),
-      peak_price: (p.peak_price || p.price).toString(),
-      club_id: p.club_id,
+      price: String(p.price ?? 0),
+      peak_price: String(p.peak_price ?? p.price ?? 0),
+      club_id: p.club_id || '',
+      age: p.age ? String(p.age) : '',
     })
     setOpen(true)
+  }
+
+  if (!ready) {
+    return <div className="min-h-screen bg-dark-900 flex items-center justify-center p-4"><p className="text-gray-500">Проверка доступа...</p></div>
   }
 
   if (loading) return <div className="min-h-screen bg-dark-900 flex items-center justify-center text-gray-500">Загрузка...</div>
@@ -115,7 +134,7 @@ export default function AdminPlayers() {
               <h1 className="text-2xl font-bold text-white mb-1">Управление игроками</h1>
               <p className="text-gray-500 text-sm">Добавление и редактирование футболистов FTCL-2</p>
             </div>
-            <Button onClick={() => { setEditing(null); setFormData({ full_name: '', position: '', price: '0', peak_price: '0', club_id: '' }); setOpen(true) }} variant="primary">
+            <Button onClick={() => { setEditing(null); setFormData(EMPTY_FORM); setOpen(true) }} variant="primary">
               <IconPlus size={20} /> Добавить игрока
             </Button>
           </div>
@@ -142,7 +161,7 @@ export default function AdminPlayers() {
                           {p.position}
                         </span>
                       </td>
-                      <td className="px-6 py-4 text-gray-400 font-mono">{p.price.toLocaleString()}€</td>
+                      <td className="px-6 py-4 text-gray-400 font-mono">{Number(p.price || 0).toLocaleString('ru-RU')}€</td>
                       <td className="px-6 py-4 text-gray-400">{club?.name || '—'}</td>
                       <td className="px-6 py-4 text-right">
                         <Button variant="outline" size="sm" onClick={() => selectPlayer(p)} className="mr-2">
@@ -228,6 +247,16 @@ export default function AdminPlayers() {
                     ))}
                   </select>
                 </div>
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-gray-400 uppercase mb-2">Возраст</label>
+                <input
+                  value={formData.age}
+                  onChange={(e) => setFormData({ ...formData, age: e.target.value })}
+                  type="number"
+                  className="w-full px-4 py-3 rounded-xl bg-dark-900/50 border border-purple-900/40 text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
+                  placeholder="Необязательно"
+                />
               </div>
               <div className="flex gap-3 pt-4">
                 <Button type="submit" variant="primary" className="flex-1">

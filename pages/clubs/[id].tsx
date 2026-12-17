@@ -1,8 +1,7 @@
 import { getSql } from '@/lib/db'
-import { notFound } from 'next/navigation'
 import Image from 'next/image'
 import Link from 'next/link'
-import { IconUser, IconShieldAlert, IconArrowRight, IconRotateCcw } from '@/components/Icons'
+import { IconUser, IconShield, IconArrowRight, IconRotateCcw } from '@/components/Icons'
 import { motion } from 'framer-motion'
 import Navbar from '@/components/Navbar'
 
@@ -12,7 +11,6 @@ interface Club {
   logo?: string
   budget: number
   coach_name?: string
-  created_at?: string
 }
 
 interface Player {
@@ -24,25 +22,29 @@ interface Player {
   age?: number
 }
 
-export default async function ClubPage({ params }: { params: { id: string } }) {
-  let club: Club | null = null
-  let players: Player[] = []
-
+export async function getServerSideProps({ params }: { params: { id: string } }) {
   try {
     const sql = getSql()
     const [clubRes, playersRes] = await Promise.all([
-      sql`SELECT * FROM clubs WHERE id = ${params.id}`,
-      sql`SELECT * FROM players WHERE club_id = ${params.id} ORDER BY price DESC`,
+      sql`
+        SELECT id, name, logo, budget::double precision AS budget, coach_name
+        FROM clubs WHERE id = ${params.id}
+      `,
+      sql`
+        SELECT id, full_name, position, price::double precision AS price, club_id, age
+        FROM players WHERE club_id = ${params.id} ORDER BY price DESC
+      `,
     ])
-    club = clubRes[0] || null
-    players = playersRes || []
+    const club = clubRes[0] || null
+    if (!club) return { notFound: true }
+    return { props: { club, players: playersRes || [] } }
   } catch {
-    // fallback
+    return { notFound: true }
   }
+}
 
-  if (!club) notFound()
-
-  const squadValue = players.reduce((sum, p) => sum + (p.price || 0), 0)
+export default function ClubPage({ club, players }: { club: Club; players: Player[] }) {
+  const squadValue = players.reduce((sum, p) => sum + (Number(p.price) || 0), 0)
 
   return (
     <div className="min-h-screen bg-dark-900">
@@ -77,11 +79,11 @@ export default async function ClubPage({ params }: { params: { id: string } }) {
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
                 <div className="p-4 rounded-xl bg-dark-800/50 border border-purple-900/30">
                   <div className="text-xs text-gray-500 uppercase tracking-wider mb-1">Бюджет клуба</div>
-                  <div className="text-2xl font-bold text-white">{club.budget?.toLocaleString() || '0'}€</div>
+                  <div className="text-2xl font-bold text-white">{Number(club.budget || 0).toLocaleString('ru-RU')}€</div>
                 </div>
                 <div className="p-4 rounded-xl bg-dark-800/50 border border-purple-900/30">
                   <div className="text-xs text-gray-500 uppercase tracking-wider mb-1">Стоимость состава</div>
-                  <div className="text-2xl font-bold text-purple-400">{squadValue.toLocaleString()}€</div>
+                  <div className="text-2xl font-bold text-purple-400">{squadValue.toLocaleString('ru-RU')}€</div>
                 </div>
                 <div className="p-4 rounded-xl bg-dark-800/50 border border-purple-900/30">
                   <div className="text-xs text-gray-500 uppercase tracking-wider mb-1">Игроков в составе</div>
@@ -115,8 +117,8 @@ export default async function ClubPage({ params }: { params: { id: string } }) {
               Состав клуба
             </h2>
             <Link
-              href="/admin"
-              className="text-sm text-purple-400 hover:text-purple-300 transition-colors"
+              href="/admin/clubs"
+              className="text-sm text-purple-400 hover:text-purple-300 transition-colors flex items-center gap-1"
             >
               Управление клубом <IconArrowRight size={16} />
             </Link>
@@ -135,14 +137,14 @@ export default async function ClubPage({ params }: { params: { id: string } }) {
                       {p.position}
                     </div>
                     <div className="absolute bottom-2 left-2 bg-black/60 backdrop-blur px-2 py-1 rounded-lg text-[10px] font-bold text-white border border-purple-500/30">
-                      {p.price.toLocaleString()}€
+                      {Number(p.price || 0).toLocaleString('ru-RU')}€
                     </div>
                   </div>
                   <div className="p-4">
                     <h3 className="font-semibold text-white group-hover:text-purple-400 transition-colors mb-1">{p.full_name}</h3>
                     <p className="text-xs text-gray-500 mb-3">{p.position}</p>
                     <div className="flex justify-between items-center">
-                      <span className="text-purple-500 font-bold text-lg">{p.price.toLocaleString()}€</span>
+                      <span className="text-purple-500 font-bold text-lg">{Number(p.price || 0).toLocaleString('ru-RU')}€</span>
                       <Link
                         href={`/players/${p.id}`}
                         className="text-xs text-purple-400 hover:text-purple-300 underline underline-offset-2"

@@ -1,12 +1,12 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { useRouter } from 'next/navigation'
+import { useRouter } from 'next/router'
 import { useForm } from 'react-hook-form'
 import { IconPlus, IconTrash2, IconEdit3, IconSave, IconSearch, IconX } from '@/components/Icons'
 import { Button } from '@/components/ui/Button'
 import { cn } from '@/lib/utils'
-import { getToken, isAuthenticated } from '@/lib/auth'
+import { authHeaders, checkSession } from '@/lib/auth'
 
 interface Club {
   id: string
@@ -17,16 +17,12 @@ interface Club {
 }
 
 export default function AdminClubs() {
-  const token = getToken()
-  if (!isAuthenticated(token)) {
-    return <div className="min-h-screen bg-dark-900 flex items-center justify-center p-4"><p className="text-white">Доступ запрещён. <a href="/admin/login" className="text-purple-400">Войти</a></p></div>
-  }
-
+  const router = useRouter()
+  const [ready, setReady] = useState(false)
   const [clubs, setClubs] = useState<Club[]>([])
   const [loading, setLoading] = useState(true)
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState<Club | null>(null)
-  const router = useRouter()
 
   const {
     register,
@@ -43,8 +39,20 @@ export default function AdminClubs() {
   })
 
   useEffect(() => {
-    loadClubs()
-  }, [])
+    let cancelled = false
+    checkSession().then((ok) => {
+      if (cancelled) return
+      if (!ok) {
+        router.replace('/admin/login')
+        return
+      }
+      setReady(true)
+      loadClubs()
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [router])
 
   async function loadClubs() {
     try {
@@ -68,7 +76,7 @@ export default function AdminClubs() {
     }
     const res = await fetch('/api/clubs', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: authHeaders(),
       body: JSON.stringify(body),
     })
     if (res.ok) {
@@ -76,15 +84,32 @@ export default function AdminClubs() {
       setEditing(null)
       reset({ name: '', logo: '', budget: '0', coach_name: '' })
       loadClubs()
-      router.refresh()
+    } else {
+      const data = await res.json().catch(() => ({}))
+      alert(data.error || 'Не удалось сохранить клуб')
     }
+  }
+
+  function selectClub(club: Club) {
+    setEditing(club)
+    reset({
+      name: club.name,
+      logo: club.logo || '',
+      budget: String(club.budget ?? 0),
+      coach_name: club.coach_name || '',
+    })
+    setOpen(true)
   }
 
   async function deleteClub(id: string) {
     if (!confirm('Удалить клуб?')) return
-    await fetch(`/api/clubs?id=${id}`, { method: 'DELETE' })
+    const res = await fetch(`/api/clubs?id=${id}`, { method: 'DELETE', headers: authHeaders() })
+    if (!res.ok) alert('Не удалось удалить клуб')
     loadClubs()
-    router.refresh()
+  }
+
+  if (!ready) {
+    return <div className="min-h-screen bg-dark-900 flex items-center justify-center p-4"><p className="text-gray-500">Проверка доступа...</p></div>
   }
 
   return (
@@ -131,7 +156,7 @@ export default function AdminClubs() {
                       <td className="px-6 py-4 text-gray-400">{club.budget?.toLocaleString() || '0'}€</td>
                       <td className="px-6 py-4 text-gray-400">{club.coach_name || '—'}</td>
                       <td className="px-6 py-4 text-right">
-                        <Button variant="outline" size="sm" onClick={() => setEditing(club)} className="mr-2">
+                        <Button variant="outline" size="sm" onClick={() => selectClub(club)} className="mr-2">
                           <IconEdit3 size={16} /> Ред.
                         </Button>
                         <Button variant="danger" size="sm" onClick={() => deleteClub(club.id)}>

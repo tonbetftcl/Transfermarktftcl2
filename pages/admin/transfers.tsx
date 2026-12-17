@@ -1,10 +1,10 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { useRouter } from 'next/navigation'
+import { useRouter } from 'next/router'
 import { IconPlus, IconTrash2, IconSave, IconArrowRight, IconUser, IconClock, IconRotateCcw, IconEdit3, IconX } from '@/components/Icons'
 import { Button } from '@/components/ui/Button'
-import { getToken, isAuthenticated } from '@/lib/auth'
+import { authHeaders, checkSession } from '@/lib/auth'
 import { cn } from '@/lib/utils'
 
 interface Transfer {
@@ -28,32 +28,41 @@ interface Club {
   name: string
 }
 
-export default function AdminTransfers() {
-  const token = getToken()
-  if (!isAuthenticated(token)) {
-    return <div className="min-h-screen bg-dark-900 flex items-center justify-center p-4"><p className="text-white">Доступ запрещён. <a href="/admin/login" className="text-purple-400">Войти</a></p></div>
-  }
+const EMPTY_FORM = {
+  player_name: '',
+  from_club: '',
+  to_club: '',
+  fee: '0',
+  type: 'transfer' as 'transfer' | 'loan' | 'free',
+  seasons: '1',
+}
 
+export default function AdminTransfers() {
+  const router = useRouter()
+  const [ready, setReady] = useState(false)
   const [transfers, setTransfers] = useState<Transfer[]>([])
   const [players, setPlayers] = useState<Player[]>([])
   const [clubs, setClubs] = useState<Club[]>([])
   const [loading, setLoading] = useState(true)
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState<Transfer | null>(null)
-  const [formData, setFormData] = useState({
-    player_name: '',
-    from_club: '',
-    to_club: '',
-    fee: '0',
-    type: 'transfer' as 'transfer' | 'loan' | 'free',
-    seasons: '1',
-  })
-
-  const router = useRouter()
+  const [formData, setFormData] = useState(EMPTY_FORM)
 
   useEffect(() => {
-    loadData()
-  }, [])
+    let cancelled = false
+    checkSession().then((ok) => {
+      if (cancelled) return
+      if (!ok) {
+        router.replace('/admin/login')
+        return
+      }
+      setReady(true)
+      loadData()
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [router])
 
   async function loadData() {
     try {
@@ -86,23 +95,25 @@ export default function AdminTransfers() {
     }
     const res = await fetch('/api/transfers', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: authHeaders(),
       body: JSON.stringify(body),
     })
     if (res.ok) {
       setOpen(false)
       setEditing(null)
-      setFormData({ player_name: '', from_club: '', to_club: '', fee: '0', type: 'transfer', seasons: '1' })
+      setFormData(EMPTY_FORM)
       loadData()
-      router.refresh()
+    } else {
+      const data = await res.json().catch(() => ({}))
+      alert(data.error || 'Не удалось сохранить трансфер')
     }
   }
 
   async function deleteTransfer(id: string) {
     if (!confirm('Удалить трансфер?')) return
-    await fetch(`/api/transfers?id=${id}`, { method: 'DELETE' })
+    const res = await fetch(`/api/transfers?id=${id}`, { method: 'DELETE', headers: authHeaders() })
+    if (!res.ok) alert('Не удалось удалить трансфер')
     loadData()
-    router.refresh()
   }
 
   function selectTransfer(t: Transfer) {
@@ -111,11 +122,15 @@ export default function AdminTransfers() {
       player_name: t.player_name,
       from_club: t.from_club,
       to_club: t.to_club,
-      fee: t.fee.toString(),
+      fee: String(t.fee ?? 0),
       type: t.type as any,
-      seasons: (t.seasons || 1).toString(),
+      seasons: String(t.seasons || 1),
     })
     setOpen(true)
+  }
+
+  if (!ready) {
+    return <div className="min-h-screen bg-dark-900 flex items-center justify-center p-4"><p className="text-gray-500">Проверка доступа...</p></div>
   }
 
   if (loading) return <div className="min-h-screen bg-dark-900 flex items-center justify-center text-gray-500">Загрузка...</div>
@@ -129,7 +144,7 @@ export default function AdminTransfers() {
               <h1 className="text-2xl font-bold text-white mb-1">Трансферы и аренда</h1>
               <p className="text-gray-500 text-sm">Оформление переходов, аренд и свободных агентов FTCL-2</p>
             </div>
-            <Button onClick={() => { setEditing(null); setFormData({ player_name: '', from_club: '', to_club: '', fee: '0', type: 'transfer', seasons: '1' }); setOpen(true) }} variant="primary">
+            <Button onClick={() => { setEditing(null); setFormData(EMPTY_FORM); setOpen(true) }} variant="primary">
               <IconPlus size={20} /> Новый переход
             </Button>
           </div>
@@ -152,7 +167,7 @@ export default function AdminTransfers() {
                     <td className="px-6 py-4 font-medium text-white">{t.player_name}</td>
                     <td className="px-6 py-4 text-gray-400">{t.from_club}</td>
                     <td className="px-6 py-4 text-gray-400">{t.to_club}</td>
-                    <td className="px-6 py-4 font-mono text-gray-300">{t.fee.toLocaleString()}€</td>
+                    <td className="px-6 py-4 font-mono text-gray-300">{Number(t.fee || 0).toLocaleString('ru-RU')}€</td>
                     <td className="px-6 py-4">
                       <span className={cn(
                         'px-2 py-1 text-xs font-bold rounded',
@@ -160,7 +175,7 @@ export default function AdminTransfers() {
                         t.type === 'loan' ? 'bg-blue-900/20 text-blue-400 border border-blue-500/30' :
                         'bg-purple-900/20 text-purple-400 border border-purple-500/30'
                       )}>
-                        {t.type === 'free' ? 'Свободный агент' : t.type === 'loan' ? `Аренда (${t.seasons} saison)` : 'Трансфер'}
+                        {t.type === 'free' ? 'Свободный агент' : t.type === 'loan' ? `Аренда (${t.seasons} сезон.)` : 'Трансфер'}
                       </span>
                     </td>
                     <td className="px-6 py-4 text-right">

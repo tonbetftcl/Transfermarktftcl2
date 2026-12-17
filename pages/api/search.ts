@@ -5,19 +5,18 @@ export default async function handler(req: any, res: any) {
     return res.status(405).json({ error: 'Method not allowed' })
   }
 
-  const sql = getSql()
   const { q } = req.query
-
-  if (!q) {
+  if (!q || !String(q).trim()) {
     return res.status(200).json([])
   }
 
+  let sql: any
   try {
-    const clubs = await sql`SELECT id, name, logo, 'club' as type FROM clubs WHERE name ILIKE ${`%${q}%`} LIMIT 6`
-    const players = await sql`SELECT id, full_name as name, NULL as logo, 'player' as type FROM players WHERE full_name ILIKE ${`%${q}%`} LIMIT 6`
-
-    const results = [...clubs, ...players]
-    return res.status(200).json(results)
+    sql = getSql()
+    const term = `%${String(q).trim()}%`
+    const clubs = await sql`SELECT id, name, logo, 'club' as type FROM clubs WHERE name ILIKE ${term} ORDER BY name ASC LIMIT 6`
+    const players = await sql`SELECT id, full_name as name, NULL as logo, 'player' as type FROM players WHERE full_name ILIKE ${term} ORDER BY full_name ASC LIMIT 6`
+    return res.status(200).json([...clubs, ...players])
   } catch (e: any) {
     return res.status(500).json({ error: e.message })
   }

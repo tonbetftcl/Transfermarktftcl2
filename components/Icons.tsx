@@ -47,6 +47,14 @@ export function IconShieldAlert({ className, size = 24 }: IconProps) {
   )
 }
 
+export function IconShield({ className, size = 24 }: IconProps) {
+  return (
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" className={cn(className)} width={size} height={size}>
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 3l7 3v6c0 4.5-3 8-7 9-4-1-7-4.5-7-9V6l7-3z" />
+    </svg>
+  )
+}
+
 export function IconArrowRight({ className, size = 24 }: IconProps) {
   return (
     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" className={cn(className)} width={size} height={size}>

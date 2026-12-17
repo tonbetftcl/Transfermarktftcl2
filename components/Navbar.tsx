@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import { useRouter } from 'next/router'
 import { IconMenu, IconX, IconSearch, IconGlobe, IconShieldAlert, IconArrowRight, IconBot } from '@/components/Icons'
 import { Button } from '@/components/ui/Button'
 import { getToken, removeToken } from '@/lib/auth'
@@ -15,12 +15,17 @@ const NAV_LINKS = [
   { name: 'Топ по цене', href: '/top-price' },
 ]
 
-export function Navbar() {
+export default function Navbar() {
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [mounted, setMounted] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const [results, setResults] = useState<any[]>([])
   const [showResults, setShowResults] = useState(false)
   const router = useRouter()
+
+  useEffect(() => {
+    setMounted(true)
+  }, [])
 
   useEffect(() => {
     const timer = setTimeout(async () => {
@@ -50,7 +55,7 @@ export function Navbar() {
   }
 
   const token = getToken()
-  const isAuth = !!token
+  const isAuth = mounted && !!token
 
   return (
     <>

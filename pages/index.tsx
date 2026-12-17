@@ -1,5 +1,6 @@
-import { getSql } from '@/lib/db'
-import { getToken } from '@/lib/auth'
+'use client'
+
+import { useEffect, useState } from 'react'
 import Navbar from '@/components/Navbar'
 import ClubCard from '@/components/ClubCard'
 import TransferFeed from '@/components/TransferFeed'
@@ -29,32 +30,33 @@ interface Transfer {
   seasons?: number
 }
 
-export default async function Home() {
-  let clubs: Club[] = []
-  let transfers: Transfer[] = []
-  let topPlayers: any[] = []
+export default function Home() {
+  const [clubs, setClubs] = useState<Club[]>([])
+  const [transfers, setTransfers] = useState<Transfer[]>([])
+  const [topPlayers, setTopPlayers] = useState<any[]>([])
+  const [loading, setLoading] = useState(true)
 
-  try {
-    const [clubsRes, transfersRes, playersRes] = await Promise.all([
-      fetch('/api/clubs').then((r) => r.json()),
-      fetch('/api/transfers').then((r) => r.json()),
-      fetch('/api/players?limit=6').then((r) => r.json()),
+  useEffect(() => {
+    let cancelled = false
+    Promise.all([
+      fetch('/api/clubs').then((r) => (r.ok ? r.json() : [])),
+      fetch('/api/transfers').then((r) => (r.ok ? r.json() : [])),
+      fetch('/api/players?limit=6').then((r) => (r.ok ? r.json() : [])),
     ])
-    clubs = clubsRes || []
-    transfers = transfersRes || []
-    topPlayers = playersRes || []
-  } catch {
-    // fallback mock data if API not available
-    clubs = [
-      { id: '1', name: 'Фаворит FC', logo: '', budget: 50000000, squad_value: 42000000, players_count: 18 },
-      { id: '2', name: 'Спартак-2', logo: '', budget: 35000000, squad_value: 28000000, players_count: 16 },
-      { id: '3', name: 'Динамо-М', logo: '', budget: 28000000, squad_value: 22000000, players_count: 15 },
-    ]
-    transfers = [
-      { id: '1', player_name: 'Иван Петров', from_club: 'Свободный агент', to_club: 'Фаворит FC', fee: 0, type: 'free', date: '2 ч. назад' },
-      { id: '2', player_name: 'Алексей Смирнов', from_club: 'Динамо-М', to_club: 'Спартак-2', fee: 4500000, type: 'transfer', date: '5 ч. назад' },
-    ]
-  }
+      .then(([clubsRes, transfersRes, playersRes]) => {
+        if (cancelled) return
+        setClubs(Array.isArray(clubsRes) ? clubsRes : [])
+        setTransfers(Array.isArray(transfersRes) ? transfersRes : [])
+        setTopPlayers(Array.isArray(playersRes) ? playersRes : [])
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   return (
     <div className="min-h-screen bg-dark-900">
@@ -145,12 +147,15 @@ export default async function Home() {
                   <span className="text-[10px] bg-purple-600/20 text-purple-300 px-2 py-0.5 rounded-full border border-purple-600/30">
                     {t.type === 'free' ? 'Свободный агент' : t.type === 'loan' ? 'Аренда' : 'Трансфер'}
                   </span>
-                  <span className="text-sm font-medium text-white">{t.playerName}</span>
+                  <span className="text-sm font-medium text-white">{t.player_name}</span>
                   <span className="text-[10px] text-gray-500">→</span>
-                  <span className="text-sm font-semibold text-purple-400">{t.toClub}</span>
-                  <span className="text-xs font-mono text-purple-500">{t.fee.toLocaleString()}€</span>
+                  <span className="text-sm font-semibold text-purple-400">{t.to_club}</span>
+                  <span className="text-xs font-mono text-purple-500">{Number(t.fee || 0).toLocaleString()}€</span>
                 </div>
               ))}
+              {!loading && transfers.length === 0 && (
+                <div className="text-sm text-gray-500 px-2">Трансферов пока нет</div>
+              )}
             </div>
           </div>
         </div>
@@ -184,7 +189,7 @@ export default async function Home() {
                 playersCount={club.players_count}
               />
             ))}
-            {clubs.length === 0 && (
+            {!loading && clubs.length === 0 && (
               <div className="col-span-full flex flex-col items-center justify-center py-16 text-center">
                 <div className="w-16 h-16 rounded-full bg-purple-900/30 flex items-center justify-center text-purple-500 mb-4">
                   <IconUsers size={32} />
