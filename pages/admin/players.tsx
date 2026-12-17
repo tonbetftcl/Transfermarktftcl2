@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
-import { IconPlus, IconTrash2, IconEdit3, IconSave, IconArrowRight, IconRotateCcw } from '@/components/Icons'
+import { IconPlus, IconTrash2, IconEdit3, IconSave, IconArrowRight, IconRotateCcw, IconX } from '@/components/Icons'
 import { Button } from '@/components/ui/Button'
 import { getToken, isAuthenticated } from '@/lib/auth'
 
