@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from 'react'
 import { getToken, isAuthenticated } from '@/lib/auth'
 import { IconBot, IconSend, IconCopy, IconX, IconShieldAlert } from '@/components/Icons'
 import { cn } from '@/lib/utils'
+import { Button } from '@/components/ui/Button'
 
 export default function AdminAI() {
   const token = getToken()
