@@ -64,7 +64,7 @@ export default async function handler(req: any, res: any) {
     }
     const validation = validateBody(req.body?.id ? playerUpdateSchema : playerSchema, req.body || {})
     if (!validation.success) {
-      return res.status(400).json({ error: validation.error })
+      return res.status(400).json({ error: (validation as { error: string }).error })
     }
     try {
       const { id, full_name, position, price, peak_price, club_id, age } = validation.data
