@@ -20,7 +20,7 @@ const positionCoords: Record<string, { x: number; y: number; label: string }> = 
   'CF': { x: 85, y: 50, label: 'ЦН' },
 }
 
-export function PositionBadge({ position }: { position: string }) {
+export default function PositionBadge({ position }: { position: string }) {
   const pos = positionCoords[position] || { x: 50, y: 50, label: position }
 
   return (

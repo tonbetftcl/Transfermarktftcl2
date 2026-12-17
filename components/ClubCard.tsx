@@ -15,7 +15,7 @@ export interface ClubCardProps {
   className?: string
 }
 
-export function ClubCard({
+export default function ClubCard({
   id,
   name,
   logo,

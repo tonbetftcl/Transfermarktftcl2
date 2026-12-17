@@ -54,3 +54,5 @@ export function TransferFeed({ transfers }: { transfers: TransferItem[] }) {
     </div>
   )
 }
+
+export default TransferFeed
