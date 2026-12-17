@@ -4,6 +4,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { IconArrowRight } from '@/components/Icons'
 import { motion } from 'framer-motion'
+import { cn } from '@/lib/utils'
 
 export interface PlayerCardProps {
   id: string
@@ -62,8 +63,4 @@ export function PlayerCard({
       </div>
     </Link>
   )
-}
-
-function cn(...classes: (string | undefined | null | boolean)[]) {
-  return classes.filter(Boolean).join(' ')
 }

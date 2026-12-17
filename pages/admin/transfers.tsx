@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { IconPlus, IconTrash2, IconSave, IconArrowRight, IconUser, IconClock, IconRotateCcw, IconEdit3 } from '@/components/Icons'
 import { Button } from '@/components/ui/Button'
 import { getToken, isAuthenticated } from '@/lib/auth'
+import { cn } from '@/lib/utils'
 
 interface Transfer {
   id: string
@@ -274,17 +275,5 @@ export default function AdminTransfers() {
         </div>
       )}
     </div>
-  )
-}
-
-function cn(...classes: (string | undefined | null | boolean)[]) {
-  return classes.filter(Boolean).join(' ')
-}
-
-function IconX({ className }: { className?: string }) {
-  return (
-    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" className={className}>
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-    </svg>
   )
 }

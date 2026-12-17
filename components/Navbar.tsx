@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import { IconMenu, IconX, IconSearch, IconGlobe, IconShieldAlert, IconArrowRight, IconBot } from '@/components/Icons'
 import { Button } from '@/components/ui/Button'
 import { getToken, removeToken } from '@/lib/auth'
+import { cn } from '@/lib/utils'
 
 const NAV_LINKS = [
   { name: 'Главная', href: '/' },
