@@ -2,7 +2,7 @@ import { getSql } from '@/lib/db'
 import { notFound } from 'next/navigation'
 import Image from 'next/image'
 import Link from 'next/link'
-import { IconUser, IconEuroCircle, IconClock, IconRotateCcw, IconArrowRight, IconShield } from '@/components/Icons'
+import { IconUser, IconEuroCircle, IconClock, IconRotateCcw, IconArrowRight, IconShieldAlert } from '@/components/Icons'
 import { motion } from 'framer-motion'
 import PositionBadge from '@/components/PositionBadge'
 import Navbar from '@/components/Navbar'
@@ -163,7 +163,7 @@ export default async function PlayerPage({ params }: { params: { id: string } })
           <div className="lg:col-span-1">
             <div className="rounded-2xl border border-purple-900/40 bg-dark-800/50 p-6 sticky top-24">
               <h3 className="font-bold text-white mb-6 flex items-center gap-2">
-                <IconShield size={20} className="text-purple-400" />
+                <IconShieldAlert size={20} className="text-purple-400" />
                 История клубов
               </h3>
 

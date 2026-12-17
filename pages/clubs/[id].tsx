@@ -2,7 +2,7 @@ import { getSql } from '@/lib/db'
 import { notFound } from 'next/navigation'
 import Image from 'next/image'
 import Link from 'next/link'
-import { IconUser, IconShield, IconArrowRight, IconRotateCcw } from '@/components/Icons'
+import { IconUser, IconShieldAlert, IconArrowRight, IconRotateCcw } from '@/components/Icons'
 import { motion } from 'framer-motion'
 import Navbar from '@/components/Navbar'
 

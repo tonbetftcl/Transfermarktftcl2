@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { IconShield, IconArrowRight, IconMail, IconLock } from '@/components/Icons'
+import { IconShieldAlert, IconArrowRight, IconMail, IconLock } from '@/components/Icons'
 import { Button } from '@/components/ui/Button'
 import { cn } from '@/lib/utils'
 
@@ -47,7 +47,7 @@ export default function AdminLogin() {
       <div className="w-full max-w-md px-6">
         <div className="flex flex-col items-center justify-center text-center mb-8">
           <div className="w-16 h-16 bg-purple-600 rounded-2xl flex items-center justify-center shadow-glow-purple mb-4">
-            <IconShield size={32} className="text-white" />
+            <IconShieldAlert size={32} className="text-white" />
           </div>
           <h2 className="text-2xl font-bold text-white">Админ-панель ТМ</h2>
           <p className="text-gray-500 text-sm mt-2">Вход для главы трансфермаркета FTCL-2</p>

@@ -1,7 +1,7 @@
 import { getSql } from '@/lib/db'
 import { getToken, isAuthenticated, requireAuth } from '@/lib/auth'
 import Link from 'next/link'
-import { IconUsers, IconUser, IconEuroCircle, IconShield, IconClock, IconBot, IconArrowRight } from '@/components/Icons'
+import { IconUsers, IconUser, IconEuroCircle, IconShieldAlert, IconClock, IconBot, IconArrowRight } from '@/components/Icons'
 import { motion } from 'framer-motion'
 
 export default function AdminDashboard() {
@@ -89,7 +89,7 @@ export default function AdminDashboard() {
               className="group flex items-center gap-4 px-6 py-5 rounded-2xl border border-purple-900/40 bg-dark-800/50 hover:border-purple-500/60 hover:bg-purple-900/10 transition-all duration-300"
             >
               <div className="w-12 h-12 bg-purple-600/20 rounded-xl flex items-center justify-center text-purple-400 group-hover:bg-purple-600 group-hover:text-white transition-colors">
-                <IconShield size={24} />
+                <IconShieldAlert size={24} />
               </div>
               <div>
                 <h3 className="font-bold text-white mb-1">Клубы</h3>
