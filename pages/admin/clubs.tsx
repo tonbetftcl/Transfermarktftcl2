@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/router'
 import { useForm } from 'react-hook-form'
-import { IconPlus, IconTrash2, IconEdit3, IconSave, IconSearch, IconX, IconImage, IconShieldAlert, IconRotateCcw } from '@/components/Icons'
+import { IconPlus, IconTrash2, IconEdit3, IconSave, IconX, IconImage, IconShieldAlert, IconRotateCcw } from '@/components/Icons'
 import { Button } from '@/components/ui/Button'
 import { cn } from '@/lib/utils'
 import { authHeaders, checkSession } from '@/lib/auth'
