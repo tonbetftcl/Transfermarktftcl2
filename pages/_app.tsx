@@ -7,14 +7,14 @@ import { SnowfallProvider } from '@/components/SnowfallProvider'
 import { Snowfall } from '@/components/Snowfall'
 
 const inter = Inter({
-  subsets: ['latin', 'cyrillic'],
+  subsets: ['latin'],
   variable: '--font-sans',
   display: 'swap',
   fallback: ['system-ui', 'sans-serif'],
 })
 
 const spaceGrotesk = Space_Grotesk({
-  subsets: ['latin', 'cyrillic'],
+  subsets: ['latin'],
   variable: '--font-display',
   display: 'swap',
   fallback: ['system-ui', 'sans-serif'],
