@@ -1,6 +1,6 @@
 import { neon } from '@neondatabase/serverless'
 
-// Neon serverless connection for Cloudflare Pages Edge runtime
+// Neon serverless Postgres client (works in Node.js runtime on Render)
 let sql: any = null
 
 export function getSql() {
