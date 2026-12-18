@@ -5,7 +5,7 @@
   "description": "FTCL-2 Division Transfermarkt — современный сайт рофл футбольной лиги",
   "scripts": {
     "dev": "next dev",
-    "build": "next build && npx next-on-pages",
+    "build": "next build",
     "start": "next start",
     "deploy": "npx wrangler pages deploy .next --project-name=transfermarktftcl2",
     "lint": "next lint",
