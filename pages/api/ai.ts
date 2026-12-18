@@ -39,6 +39,7 @@ export default async function handler(req: any, res: any) {
     const text = await askAI(String(message), context)
     return res.status(200).json({ response: text })
   } catch (e: any) {
+    console.error('[API AI] Error:', e)
     return res.status(500).json({ error: e.message || 'Ошибка ИИ' })
   }
 }

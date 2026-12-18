@@ -3,7 +3,11 @@ import { z } from 'zod'
 export const clubSchema = z.object({
   id: z.string().uuid().optional(),
   name: z.string().min(1, 'Название клуба обязательно').max(100),
-  logo: z.string().url().optional().or(z.literal('')).nullable(),
+  logo: z.string().max(10 * 1024 * 1024).optional().nullable()
+    .refine(
+      (val) => !val || val.startsWith('data:image/') || val.startsWith('http'),
+      'Логотип должен быть data URL или https ссылкой'
+    ),
   budget: z.number().int().min(0).default(0),
   coach_name: z.string().max(100).optional().nullable(),
 })

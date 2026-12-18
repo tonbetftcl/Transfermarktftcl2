@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { IconUsers, IconUser, IconEuroCircle, IconShieldAlert, IconClock, IconBot, IconArrowRight } from '@/components/Icons'
 import { checkSession, removeToken } from '@/lib/auth'
 import { motion } from 'framer-motion'
+import { SnowfallToggleLabel } from '@/components/SnowfallToggle'
 
 export default function AdminDashboard() {
   const router = useRouter()
@@ -66,6 +67,7 @@ export default function AdminDashboard() {
               <p className="text-gray-500 text-sm">Управление клубами, игроками, ценами и трансферами FTCL-2</p>
             </div>
             <div className="flex items-center gap-3">
+              <SnowfallToggleLabel />
               <span className="text-xs font-medium text-purple-400 bg-purple-900/20 px-3 py-1 rounded-full border border-purple-600/30">
                 Админ ТМ
               </span>

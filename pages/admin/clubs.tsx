@@ -3,10 +3,11 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/router'
 import { useForm } from 'react-hook-form'
-import { IconPlus, IconTrash2, IconEdit3, IconSave, IconSearch, IconX } from '@/components/Icons'
+import { IconPlus, IconTrash2, IconEdit3, IconSave, IconSearch, IconX, IconImage, IconShieldAlert, IconRotateCcw } from '@/components/Icons'
 import { Button } from '@/components/ui/Button'
 import { cn } from '@/lib/utils'
 import { authHeaders, checkSession } from '@/lib/auth'
+import { ErrorBoundary } from '@/components/ErrorBoundary'
 
 interface Club {
   id: string
@@ -17,17 +18,30 @@ interface Club {
 }
 
 export default function AdminClubs() {
+  return (
+    <ErrorBoundary>
+      <AdminClubsContent />
+    </ErrorBoundary>
+  )
+}
+
+function AdminClubsContent() {
   const router = useRouter()
   const [ready, setReady] = useState(false)
   const [clubs, setClubs] = useState<Club[]>([])
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState<Club | null>(null)
+  const [logoPreview, setLogoPreview] = useState<string | null>(null)
+  const [logoFile, setLogoFile] = useState<File | null>(null)
 
   const {
     register,
     handleSubmit,
     reset,
+    setValue,
+    watch,
     formState: { errors },
   } = useForm<{
     name: string
@@ -56,38 +70,25 @@ export default function AdminClubs() {
 
   async function loadClubs() {
     try {
+      setError(null)
       const res = await fetch('/api/clubs')
+      if (!res.ok) throw new Error('Failed to load clubs')
       const data = await res.json()
       setClubs(data || [])
-    } catch {
+    } catch (e: any) {
+      setError(e.message || 'Не удалось загрузить клубы')
       setClubs([])
     } finally {
       setLoading(false)
     }
   }
 
-  async function saveClub(data: any) {
-    const body = {
-      id: editing?.id,
-      name: data.name,
-      logo: data.logo || undefined,
-      budget: parseInt(data.budget) || 0,
-      coach_name: data.coach_name || undefined,
-    }
-    const res = await fetch('/api/clubs', {
-      method: 'POST',
-      headers: authHeaders(),
-      body: JSON.stringify(body),
-    })
-    if (res.ok) {
-      setOpen(false)
-      setEditing(null)
-      reset({ name: '', logo: '', budget: '0', coach_name: '' })
-      loadClubs()
-    } else {
-      const data = await res.json().catch(() => ({}))
-      alert(data.error || 'Не удалось сохранить клуб')
-    }
+  function openCreate() {
+    setEditing(null)
+    reset({ name: '', logo: '', budget: '0', coach_name: '' })
+    setLogoPreview(null)
+    setLogoFile(null)
+    setOpen(true)
   }
 
   function selectClub(club: Club) {
@@ -98,18 +99,117 @@ export default function AdminClubs() {
       budget: String(club.budget ?? 0),
       coach_name: club.coach_name || '',
     })
+    setLogoPreview(club.logo || null)
+    setLogoFile(null)
     setOpen(true)
+  }
+
+  async function saveClub(data: any) {
+    const body = {
+      id: editing?.id,
+      name: data.name,
+      logo: data.logo || undefined,
+      budget: parseInt(data.budget) || 0,
+      coach_name: data.coach_name || undefined,
+    }
+    try {
+      const res = await fetch('/api/clubs', {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify(body),
+      })
+      if (res.ok) {
+        setOpen(false)
+        setEditing(null)
+        reset({ name: '', logo: '', budget: '0', coach_name: '' })
+        setLogoPreview(null)
+        setLogoFile(null)
+        loadClubs()
+      } else {
+        const errData = await res.json().catch(() => ({}))
+        alert(errData.error || 'Не удалось сохранить клуб')
+      }
+    } catch {
+      alert('Ошибка подключения к серверу')
+    }
   }
 
   async function deleteClub(id: string) {
     if (!confirm('Удалить клуб?')) return
-    const res = await fetch(`/api/clubs?id=${id}`, { method: 'DELETE', headers: authHeaders() })
-    if (!res.ok) alert('Не удалось удалить клуб')
-    loadClubs()
+    try {
+      const res = await fetch(`/api/clubs?id=${id}`, { method: 'DELETE', headers: authHeaders() })
+      if (!res.ok) alert('Не удалось удалить клуб')
+      loadClubs()
+    } catch {
+      alert('Ошибка подключения к серверу')
+    }
+  }
+
+  async function handleLogoUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    if (!file) return
+
+    if (!file.type.startsWith('image/')) {
+      alert('Выберите файл изображения')
+      return
+    }
+    if (file.size > 500 * 1024) {
+      alert('Файл слишком большой (макс. 500 KB)')
+      return
+    }
+
+    const canvas = document.createElement('canvas')
+    const ctx = canvas.getContext('2d')
+    const img = new Image()
+    img.onload = () => {
+      const maxSize = 512
+      let { width, height } = img
+      if (width > height) {
+        if (width > maxSize) {
+          height = (height * maxSize) / width
+          width = maxSize
+        }
+      } else {
+        if (height > maxSize) {
+          width = (width * maxSize) / height
+          height = maxSize
+        }
+      }
+      canvas.width = width
+      canvas.height = height
+      ctx?.drawImage(img, 0, 0, width, height)
+      const dataUrl = canvas.toDataURL('image/webp', 0.8)
+      setLogoPreview(dataUrl)
+      setValue('logo', dataUrl)
+    }
+    img.src = URL.createObjectURL(file)
+    setLogoFile(file)
+  }
+
+  function removeLogo() {
+    setLogoPreview(null)
+    setLogoFile(null)
+    setValue('logo', '')
   }
 
   if (!ready) {
     return <div className="min-h-screen bg-dark-900 flex items-center justify-center p-4"><p className="text-gray-500">Проверка доступа...</p></div>
+  }
+
+  if (error) {
+    return (
+      <div className="min-h-screen bg-dark-900 flex items-center justify-center p-4">
+        <div className="max-w-md w-full text-center">
+          <IconShieldAlert size={48} className="mx-auto mb-4 text-red-500" />
+          <h2 className="text-xl font-bold text-white mb-2">Ошибка загрузки</h2>
+          <p className="text-gray-500 mb-6">{error}</p>
+          <Button variant="primary" onClick={loadClubs} size="lg">
+            <IconRotateCcw size={20} className="mr-2" />
+            Повторить
+          </Button>
+        </div>
+      </div>
+    )
   }
 
   return (
@@ -121,7 +221,7 @@ export default function AdminClubs() {
               <h1 className="text-2xl font-bold text-white mb-1">Управление клубами</h1>
               <p className="text-gray-500 text-sm">Добавление, редактирование и удаление клубов FTCL-2</p>
             </div>
-            <Button onClick={() => { setEditing(null); reset({ name: '', logo: '', budget: '0', coach_name: '' }); setOpen(true) }} variant="primary">
+            <Button onClick={openCreate} variant="primary">
               <IconPlus size={20} /> Добавить клуб
             </Button>
           </div>
@@ -182,47 +282,68 @@ export default function AdminClubs() {
       {/* Modal */}
       {open && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur z-50 flex items-center justify-center" onClick={() => setOpen(false)}>
-          <div
-            className="bg-dark-800 border border-purple-600/50 rounded-2xl p-6 w-full max-w-lg shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
+          <div className="bg-dark-800 border border-purple-600/50 rounded-2xl p-6 w-full max-w-lg shadow-2xl animate-scale-in" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-6">
               <h3 className="font-bold text-white">{editing ? 'Редактировать клуб' : 'Новый клуб'}</h3>
-              <button onClick={() => setOpen(false)} className="text-gray-500 hover:text-white">
-                <IconX size={24} />
-              </button>
+              <button onClick={() => setOpen(false)} className="text-gray-500 hover:text-white"><IconX size={24} /></button>
             </div>
             <form onSubmit={handleSubmit(saveClub)} className="space-y-4">
               <div>
-                <label className="block text-xs font-medium text-gray-400 uppercase mb-2">Название клуба</label>
+                <label className="label-base">Название клуба</label>
                 <input
                   {...register('name')}
-                  className="w-full px-4 py-3 rounded-xl bg-dark-900/50 border border-purple-900/40 text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
+                  className="input-base"
                   placeholder="Название клуба"
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-gray-400 uppercase mb-2">Ссылка на логотип</label>
-                <input
-                  {...register('logo')}
-                  className="w-full px-4 py-3 rounded-xl bg-dark-900/50 border border-purple-900/40 text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
-                  placeholder="https://example.com/logo.png"
-                />
+                <label className="label-base">Логотип</label>
+                <div className="flex flex-col gap-3">
+                  <div className="flex items-center gap-4">
+                    <label className="flex items-center justify-center w-20 h-20 rounded-xl bg-dark-900/50 border border-purple-900/40 cursor-pointer overflow-hidden relative">
+                      {logoPreview ? (
+                        <img src={logoPreview} alt="Preview" className="w-full h-full object-cover" />
+                      ) : (
+                        <IconImage size={24} className="text-gray-500" />
+                      )}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={handleLogoUpload}
+                        className="absolute inset-0 opacity-0 cursor-pointer"
+                      />
+                    </label>
+                    <div className="flex-1 min-w-0">
+                      <input
+                        {...register('logo')}
+                        className="input-base"
+                        placeholder="https://example.com/logo.png или загрузите файл"
+                        disabled={!!logoPreview}
+                      />
+                      {logoPreview && (
+                        <Button type="button" variant="ghost" size="sm" onClick={removeLogo} className="mt-2">
+                          Удалить логотип
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                  <p className="text-xs text-gray-500">Макс. 500 KB, автоматически сжимается до 512px (WebP)</p>
+                </div>
               </div>
               <div>
-                <label className="block text-xs font-medium text-gray-400 uppercase mb-2">Бюджет (€)</label>
+                <label className="label-base">Бюджет (€)</label>
                 <input
                   {...register('budget')}
                   type="number"
-                  className="w-full px-4 py-3 rounded-xl bg-dark-900/50 border border-purple-900/40 text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
+                  className="input-base"
                   placeholder="0"
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-gray-400 uppercase mb-2">Главный тренер</label>
+                <label className="label-base">Главный тренер</label>
                 <input
                   {...register('coach_name')}
-                  className="w-full px-4 py-3 rounded-xl bg-dark-900/50 border border-purple-900/40 text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
+                  className="input-base"
                   placeholder="Имя тренера"
                 />
               </div>
@@ -235,7 +356,7 @@ export default function AdminClubs() {
                 </Button>
               </div>
             </form>
-          </div>
+</div>
         </div>
       )}
     </div>

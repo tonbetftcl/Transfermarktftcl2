@@ -3,9 +3,10 @@
 import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/router'
 import { authHeaders, checkSession } from '@/lib/auth'
-import { IconBot, IconSend, IconCopy, IconX, IconShieldAlert } from '@/components/Icons'
+import { IconBot, IconSend, IconCopy, IconX, IconShieldAlert, IconRotateCcw } from '@/components/Icons'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/Button'
+import { motion } from 'framer-motion'
 
 export default function AdminAI() {
   const router = useRouter()
@@ -13,6 +14,7 @@ export default function AdminAI() {
   const [messages, setMessages] = useState<{ role: 'user' | 'ai'; text: string }[]>([])
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
+  const [lastUserMessage, setLastUserMessage] = useState('')
   const scrollRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -34,10 +36,13 @@ export default function AdminAI() {
     scrollRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [messages])
 
-  async function sendMessage() {
-    if (!input.trim()) return
-    const userMsg = input
-    setInput('')
+  async function sendMessage(userMessage?: string) {
+    const message = userMessage || input
+    if (!message.trim()) return
+
+    const userMsg = message
+    if (!userMessage) setInput('')
+    setLastUserMessage(userMsg)
     setMessages((prev) => [...prev, { role: 'user', text: userMsg }])
     setLoading(true)
 
@@ -51,12 +56,18 @@ export default function AdminAI() {
       if (res.ok && data.response) {
         setMessages((prev) => [...prev, { role: 'ai', text: data.response }])
       } else {
-        setMessages((prev) => [...prev, { role: 'ai', text: `[by @fanziks]\n\nОшибка: ${data.error || 'не удалось получить ответ от ИИ.'}` }])
+        setMessages((prev) => [...prev, { role: 'ai', text: `Ошибка: ${data.error || 'не удалось получить ответ от ИИ.'}` }])
       }
     } catch {
-      setMessages((prev) => [...prev, { role: 'ai', text: '[by @fanziks]\n\nОшибка подключения к серверу.' }])
+      setMessages((prev) => [...prev, { role: 'ai', text: 'Ошибка подключения к серверу.' }])
     } finally {
       setLoading(false)
+    }
+  }
+
+  function retryLastMessage() {
+    if (lastUserMessage) {
+      sendMessage(lastUserMessage)
     }
   }
 
@@ -123,14 +134,38 @@ export default function AdminAI() {
                         <div className="prose prose-sm text-gray-300 max-w-none whitespace-pre-wrap font-mono text-sm">
                           {msg.text}
                         </div>
-                        <button
-                          onClick={() => {
-                            navigator.clipboard.writeText(msg.text)
-                          }}
-                          className="mt-2 text-xs text-purple-400 hover:text-purple-300 flex items-center gap-1"
-                        >
-                          <IconCopy size={14} /> Скопировать
-                        </button>
+                        {msg.text.includes('Ошибка') || msg.text.includes('недоступен') || msg.text.includes('Error') ? (
+                          <div className="mt-3 flex gap-2">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={retryLastMessage}
+                              disabled={loading}
+                              className="flex items-center gap-1"
+                            >
+                              <IconRotateCcw size={14} /> Повторить
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => {
+                                navigator.clipboard.writeText(msg.text)
+                              }}
+                              className="flex items-center gap-1"
+                            >
+                              <IconCopy size={14} /> Скопировать
+                            </Button>
+                          </div>
+                        ) : (
+                          <button
+                            onClick={() => {
+                              navigator.clipboard.writeText(msg.text)
+                            }}
+                            className="mt-2 text-xs text-purple-400 hover:text-purple-300 flex items-center gap-1"
+                          >
+                            <IconCopy size={14} /> Скопировать
+                          </button>
+                        )}
                       </div>
                     </div>
                   )}
@@ -143,7 +178,11 @@ export default function AdminAI() {
                     AI
                   </div>
                   <div className="bg-dark-900 border border-purple-900/30 rounded-2xl p-4 flex items-center gap-2 text-gray-400 text-sm">
-                    <div className="w-4 h-4 bg-purple-600 rounded-full animate-pulse"></div>
+                    <motion.div
+                      className="w-4 h-4 bg-purple-600 rounded-full"
+                      animate={{ scale: [1, 1.2, 1] }}
+                      transition={{ duration: 0.8, repeat: Infinity, ease: 'easeInOut' }}
+                    />
                     ИИ пишет ответ...
                   </div>
                 </div>
@@ -158,10 +197,10 @@ export default function AdminAI() {
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
                   placeholder="Задайте вопрос ИИ-помощнику..."
-                  className="flex-1 px-4 py-3 rounded-xl bg-dark-900/50 border border-purple-900/40 text-white focus:outline-none focus:ring-2 focus:ring-purple-500 placeholder-gray-600"
+                  className="flex-1 px-4 py-3 rounded-xl bg-dark-900/50 border border-purple-900/40 text-white focus:outline-none focus:ring-2 focus:ring-purple-500 placeholder-gray-600 input-base"
                   disabled={loading}
                 />
-                <Button type="submit" variant="primary" isLoading={loading} disabled={loading}>
+                <Button type="submit" variant="primary" isLoading={loading} disabled={loading} size="lg">
                   <IconSend size={20} />
                 </Button>
               </form>

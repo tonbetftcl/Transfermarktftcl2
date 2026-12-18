@@ -185,8 +185,16 @@ export function IconFlame({ className, size = 24 }: IconProps) {
 
 export function IconTrophy({ className, size = 24 }: IconProps) {
   return (
-    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" className={cn(className)} width={size} height={size}>
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" className={className}>
       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 7v10c0 2.286 4.414 4 7.882 4.012q.105.002.21.004.099-.002.21-.004C15.586 21 19.8 19.286 19.8 17V7zM6.906 13.184c1.216.83 2.4 1.48 3.656 1.946A10 10 0 0014.398 15c-2.167-.646-3-1.13-3.656-1.946A9.97 9.97 0 0112 14c-1.79 0-3.429-.5-4.906-1.304zM19 3l-.754 3.62a4 4 0 00-.532 1.846L16.5 10H7.5l-1.218-3.534A4 4 0 005.246 6.62L4.5 3z" />
+    </svg>
+  )
+}
+
+export function IconImage({ className, size = 24 }: IconProps) {
+  return (
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" className={className}>
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
     </svg>
   )
 }

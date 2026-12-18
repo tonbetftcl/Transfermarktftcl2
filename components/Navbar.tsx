@@ -7,6 +7,8 @@ import { IconMenu, IconX, IconSearch, IconGlobe, IconShieldAlert, IconArrowRight
 import { Button } from '@/components/ui/Button'
 import { getToken, removeToken } from '@/lib/auth'
 import { cn } from '@/lib/utils'
+import { LeagueLogoMark } from '@/components/LeagueLogo'
+import { SnowfallToggle, SnowfallToggleLabel } from '@/components/SnowfallToggle'
 
 const NAV_LINKS = [
   { name: 'Главная', href: '/' },
@@ -76,10 +78,8 @@ export default function Navbar() {
         )}
       >
         <div className="flex items-center justify-between p-6 border-b border-purple-900/30">
-          <div className="flex items-center gap-2">
-            <div className="w-10 h-10 bg-purple-600 rounded-lg flex items-center justify-center shadow-glow-purple">
-              <IconGlobe size={24} className="text-white" />
-            </div>
+          <div className="flex items-center gap-3">
+            <LeagueLogoMark size={40} />
             <span className="font-bold text-xl tracking-tight text-white">FTCL-2</span>
           </div>
           <button
@@ -133,46 +133,31 @@ export default function Navbar() {
               </button>
             </>
           ) : (
-            <Button
-              onClick={handleLogin}
-              variant="primary"
-              className="w-full px-4 py-3"
-              size="sm"
-            >
-              Вход в админку
-            </Button>
+            <div className="pt-4">
+              <p className="text-xs text-gray-500 mb-2 px-4">Вход в админку скрыт в футере</p>
+            </div>
           )}
+
+          {/* Snowfall toggle in sidebar */}
+          <div className="border-t border-purple-900/30 mt-4 pt-4">
+            <SnowfallToggleLabel />
+          </div>
         </nav>
 
         <div className="absolute bottom-6 left-6 right-6">
           <div className="px-4 py-3 bg-purple-900/20 rounded-xl border border-purple-700/30">
-            <p className="text-xs text-purple-300 mb-1">Сообщество лиги</p>
-            <div className="flex items-center gap-3">
-              <Link
-                href="https://t.me/ftcl2"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-2 text-xs text-purple-300 hover:text-purple-100 transition-colors"
-              >
-                <div className="w-5 h-5 rounded-full bg-purple-600 flex items-center justify-center">
-                  <span className="text-[10px] font-bold">T</span>
-                </div>
-                Канал FTCL-2
-              </Link>
-            </div>
-            <div className="flex items-center gap-2 mt-2">
-              <Link
-                href="https://t.me/lunarwex"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-2 text-xs text-purple-300 hover:text-purple-100 transition-colors"
-              >
-                <div className="w-5 h-5 rounded-full bg-purple-600 flex items-center justify-center">
-                  <span className="text-[10px] font-bold">L</span>
-                </div>
-                Глава ТМ: @lunarwex
-              </Link>
-            </div>
+            <p className="text-xs text-purple-300 mb-2">Сообщество лиги</p>
+            <Link
+              href="https://t.me/ftcl2"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-2 text-xs text-purple-300 hover:text-purple-100 transition-colors"
+            >
+              <div className="w-5 h-5 rounded-full bg-purple-600 flex items-center justify-center">
+                <span className="text-[10px] font-bold">T</span>
+              </div>
+              Канал FTCL-2
+            </Link>
           </div>
         </div>
       </aside>
@@ -181,13 +166,11 @@ export default function Navbar() {
       <header className="sticky top-0 z-30 border-b border-purple-900/30 bg-dark-900/80 backdrop-blur-md">
         <div className="flex items-center justify-between px-6 py-4">
           <div className="flex items-center gap-3 cursor-pointer" onClick={() => router.push('/')}>
-            <div className="w-8 h-8 bg-purple-600 rounded-lg flex items-center justify-center shadow-glow-purple">
-              <IconGlobe size={20} className="text-white" />
-            </div>
+            <LeagueLogoMark size={32} />
             <span className="font-bold text-lg tracking-tight text-white">FTCL-2<span className="text-purple-500">TM</span></span>
           </div>
 
-          <div className="hidden md:flex items-center gap-6">
+          <div className="hidden md:flex items-center gap-8">
             {NAV_LINKS.map((link) => (
               <Link
                 key={link.name}
@@ -254,14 +237,7 @@ export default function Navbar() {
                 Админ ТМ
               </Link>
             ) : (
-              <Button
-                onClick={handleLogin}
-                variant="outline"
-                size="sm"
-                className="hidden md:block"
-              >
-                Вход
-              </Button>
+              <SnowfallToggle className="hidden md:inline-flex" />
             )}
           </div>
         </div>
